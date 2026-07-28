@@ -1,7 +1,7 @@
 """
 Database connection manager for SQL Server.
 
-This module is responsible only for creating and testing
+This module is responsible only for creating and managing
 connections to SQL Server.
 """
 
@@ -31,7 +31,7 @@ class DatabaseConnection:
         Build the SQLAlchemy connection string.
 
         Returns:
-            str: A SQLAlchemy connection string.
+            str: SQLAlchemy connection string.
         """
 
         return (
@@ -44,11 +44,11 @@ class DatabaseConnection:
 
     def connect(self) -> bool:
         """
-        Connect to SQL Server.
+        Create a SQL Server connection.
 
         Returns:
             bool:
-                True if successful.
+                True if connection succeeds.
                 False otherwise.
         """
 
@@ -73,3 +73,24 @@ class DatabaseConnection:
             print(error)
 
             return False
+
+    def get_engine(self) -> Engine:
+        """
+        Return the SQLAlchemy engine.
+
+        Returns:
+            Engine:
+                SQLAlchemy Engine object.
+
+        Raises:
+            RuntimeError:
+                If a connection has not been established.
+        """
+
+        if self.engine is None:
+
+            raise RuntimeError(
+                "Database connection has not been established."
+            )
+
+        return self.engine

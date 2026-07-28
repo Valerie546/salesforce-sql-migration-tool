@@ -1,0 +1,16 @@
+# Python virtual environment
+.venv/
+
+# Environment configuration
+.env
+
+# Python cache
+__pycache__/
+
+*.pyc
+
+# Application logs
+logs/
+
+# VS Code settings
+.vscode/

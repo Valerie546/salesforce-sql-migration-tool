@@ -1,16 +1,16 @@
 """
 Database metadata service.
 
-This module is responsible for discovering SQL Server metadata,
-including tables, views, schemas, and columns.
+This module is responsible for discovering
+SQL Server database structure.
 
 Responsibilities:
-    - Retrieve database tables
-    - Retrieve database columns
-    - Retrieve database views
-    - Retrieve schemas
 
-This module does not retrieve table data.
+- Retrieve tables
+- Retrieve columns
+- Retrieve detailed column metadata
+
+It does not retrieve business data.
 """
 
 from sqlalchemy import text
@@ -21,12 +21,12 @@ from src.database.connection import DatabaseConnection
 
 class DatabaseMetadataService:
     """
-    Service responsible for retrieving SQL Server metadata.
+    Service responsible for SQL Server metadata discovery.
     """
 
     def __init__(self):
         """
-        Initialize the metadata service.
+        Initialize metadata service.
         """
 
         self.database = DatabaseConnection()
@@ -39,19 +39,22 @@ class DatabaseMetadataService:
                 "Unable to connect to SQL Server."
             )
 
+
     def get_tables(self) -> list[str]:
         """
-        Retrieve all user tables from SQL Server.
+        Retrieve all tables.
 
         Returns:
             list[str]:
-                List of table names.
+                Table names.
         """
 
         query = text(
             """
             SELECT name
+
             FROM sys.tables
+
             ORDER BY name;
             """
         )
@@ -62,7 +65,9 @@ class DatabaseMetadataService:
 
             with engine.connect() as connection:
 
-                result = connection.execute(query)
+                result = connection.execute(
+                    query
+                )
 
                 tables = [
                     row.name
@@ -71,44 +76,51 @@ class DatabaseMetadataService:
 
             return tables
 
+
         except SQLAlchemyError as error:
 
-            print()
-
-            print("Unable to retrieve tables.")
+            print(
+                "Unable to retrieve tables."
+            )
 
             print(error)
 
             return []
+
 
     def get_columns(
         self,
         table_name: str
     ) -> list[str]:
         """
-        Retrieve columns for a specific table.
+        Retrieve column names.
 
         Parameters:
             table_name:
-                Name of the table.
+                SQL Server table name.
 
         Returns:
             list[str]:
-                List of column names.
+                Column names.
         """
 
         query = text(
             """
             SELECT
+
                 c.name AS column_name
+
 
             FROM sys.columns c
 
+
             INNER JOIN sys.tables t
 
-            ON c.object_id = t.object_id
+                ON c.object_id = t.object_id
+
 
             WHERE t.name = :table_name
+
 
             ORDER BY c.column_id;
             """
@@ -134,12 +146,112 @@ class DatabaseMetadataService:
 
             return columns
 
-        except SQLAlchemyError as error:
 
-            print()
+        except SQLAlchemyError as error:
 
             print(
                 "Unable to retrieve columns."
+            )
+
+            print(error)
+
+            return []
+
+
+    def get_column_details(
+        self,
+        table_name: str
+    ) -> list[dict]:
+        """
+        Retrieve detailed metadata
+        about table columns.
+
+        Parameters:
+            table_name:
+                SQL Server table name.
+
+        Returns:
+            list[dict]:
+                Column metadata.
+        """
+
+        query = text(
+            """
+            SELECT
+
+                c.name AS column_name,
+
+                ty.name AS data_type,
+
+                c.max_length,
+
+                c.is_nullable
+
+
+            FROM sys.columns c
+
+
+            INNER JOIN sys.tables t
+
+                ON c.object_id = t.object_id
+
+
+            INNER JOIN sys.types ty
+
+                ON c.user_type_id = ty.user_type_id
+
+
+            WHERE t.name = :table_name
+
+
+            ORDER BY c.column_id;
+            """
+        )
+
+        try:
+
+            engine = self.database.get_engine()
+
+            with engine.connect() as connection:
+
+                result = connection.execute(
+                    query,
+                    {
+                        "table_name": table_name
+                    }
+                )
+
+
+                columns = []
+
+
+                for row in result:
+
+                    column = {
+
+                        "name": row.column_name,
+
+                        "data_type": row.data_type,
+
+                        "max_length": row.max_length,
+
+                        "nullable": row.is_nullable
+
+                    }
+
+
+                    columns.append(
+                        column
+                    )
+
+
+            return columns
+
+
+        except SQLAlchemyError as error:
+
+            print(
+                "Unable to retrieve column details."
             )
 
             print(error)

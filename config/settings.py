@@ -1,104 +1,64 @@
 """
-Application Configuration Manager.
+Salesforce SQL Migration Tool
 
-Loads environment variables and exposes application settings.
+Module:
+    settings.py
+
+Purpose:
+    Central application configuration management.
+
+Responsibilities:
+    - Load environment variables
+    - Provide application settings
+    - Provide Salesforce OAuth configuration
+    - Provide database configuration
+
+Security:
+    Sensitive values are loaded from .env
+    and never hardcoded.
 """
 
+from __future__ import annotations
+
 import os
-from pathlib import Path
+
 from dotenv import load_dotenv
 
 
-# =========================================================
-# LOAD ENVIRONMENT VARIABLES
-# =========================================================
+# Load environment variables
+load_dotenv()
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-
-ENV_FILE = BASE_DIR / ".env"
-
-load_dotenv(ENV_FILE)
-
-
-# =========================================================
-# CONFIGURATION CLASS
-# =========================================================
 
 class Config:
     """
-    Central application configuration.
+    Central configuration class.
     """
 
-    # =====================================================
-    # APPLICATION
-    # =====================================================
+    # --------------------------------------------------
+    # Application
+    # --------------------------------------------------
 
     app_name = os.getenv(
         "APP_NAME",
         "Salesforce SQL Migration Tool"
     )
 
-    app_version = os.getenv(
-        "APP_VERSION",
-        "1.0.0"
-    )
 
     environment = os.getenv(
         "ENVIRONMENT",
-        "Development"
+        "development"
     )
 
 
-    # =====================================================
-    # DATABASE - SQL SERVER
-    # =====================================================
-
-    db_server = os.getenv(
-        "DB_SERVER",
-        "localhost"
-    )
-
-    db_name = os.getenv(
-        "DB_NAME",
-        "SalesforceMigrationDB"
-    )
-
-    db_driver = os.getenv(
-        "DB_DRIVER",
-        "ODBC Driver 18 for SQL Server"
-    )
-
-    db_trusted_connection = os.getenv(
-        "DB_TRUSTED_CONNECTION",
-        "yes"
-    )
-
-    db_encrypt = os.getenv(
-        "DB_ENCRYPT",
-        "no"
-    )
-
-    db_trust_server_certificate = os.getenv(
-        "DB_TRUST_SERVER_CERTIFICATE",
-        "yes"
-    )
-
-
-    # =====================================================
-    # SALESFORCE CONNECTION
-    # =====================================================
+    # --------------------------------------------------
+    # Salesforce OAuth Configuration
+    # --------------------------------------------------
 
     sf_login_url = os.getenv(
         "SF_LOGIN_URL",
         "https://login.salesforce.com"
     )
 
-
-    # OAuth Client ID
-    #
-    # Initially empty.
-    # Later populated automatically by setup wizard.
-    #
 
     sf_client_id = os.getenv(
         "SF_CLIENT_ID",
@@ -115,20 +75,10 @@ class Config:
     sf_callback_port = int(
         os.getenv(
             "SF_CALLBACK_PORT",
-            0
+            "0"
         )
     )
 
-
-    sf_scopes = os.getenv(
-        "SF_SCOPES",
-        "api refresh_token offline_access"
-    )
-
-
-    # =====================================================
-    # SALESFORCE API
-    # =====================================================
 
     sf_api_version = os.getenv(
         "SF_API_VERSION",
@@ -136,95 +86,71 @@ class Config:
     )
 
 
-    # =====================================================
-    # BULK API
-    # =====================================================
-
-    sf_use_bulk_api = (
-        os.getenv(
-            "SF_USE_BULK_API",
-            "True"
-        ).lower()
-        == "true"
-    )
+    sf_scopes = os.getenv(
+        "SF_SCOPES",
+        "api refresh_token offline_access"
+    ).split()
 
 
-    sf_batch_size = int(
-        os.getenv(
-            "SF_BATCH_SIZE",
-            10000
-        )
-    )
 
-
-    # =====================================================
-    # SECURITY
-    # =====================================================
-
-    verify_ssl = (
-        os.getenv(
-            "VERIFY_SSL",
-            "True"
-        ).lower()
-        == "true"
-    )
-
-
-    # =====================================================
-    # LOGGING
-    # =====================================================
-
-    log_level = os.getenv(
-        "LOG_LEVEL",
-        "INFO"
-    )
-
-
-    log_file = os.getenv(
-        "LOG_FILE",
-        "logs/app.log"
-    )
-
-
-    # =====================================================
-    # HELPER METHODS
-    # =====================================================
+    # --------------------------------------------------
+    # Salesforce URLs
+    # --------------------------------------------------
 
     @classmethod
-    def validate_salesforce_config(cls):
-        """
-        Validate Salesforce OAuth configuration.
-        """
-
-        if not cls.sf_client_id:
-
-            raise RuntimeError(
-                """
-Salesforce OAuth is not configured.
-
-Please run the Salesforce SQL Tool setup wizard.
-"""
-            )
-
-
-    @classmethod
-    def get_database_connection_string(cls):
-        """
-        Build SQL Server connection string.
-        """
+    def oauth_authorize_url(cls):
 
         return (
-            f"DRIVER={{{cls.db_driver}}};"
-            f"SERVER={cls.db_server};"
-            f"DATABASE={cls.db_name};"
-            f"Trusted_Connection={cls.db_trusted_connection};"
-            f"Encrypt={cls.db_encrypt};"
-            f"TrustServerCertificate={cls.db_trust_server_certificate};"
+            f"{cls.sf_login_url}"
+            "/services/oauth2/authorize"
         )
 
 
-# =========================================================
-# EXPORT INSTANCE
-# =========================================================
+    @classmethod
+    def oauth_token_url(cls):
 
-config = Config()
+        return (
+            f"{cls.sf_login_url}"
+            "/services/oauth2/token"
+        )
+
+
+
+    # --------------------------------------------------
+    # Database Configuration
+    # --------------------------------------------------
+
+    database_type = os.getenv(
+        "DATABASE_TYPE",
+        "sqlserver"
+    )
+
+
+    database_server = os.getenv(
+        "DATABASE_SERVER",
+        ""
+    )
+
+
+    database_name = os.getenv(
+        "DATABASE_NAME",
+        ""
+    )
+
+
+    database_username = os.getenv(
+        "DATABASE_USERNAME",
+        ""
+    )
+
+
+    database_password = os.getenv(
+        "DATABASE_PASSWORD",
+        ""
+    )
+
+
+    database_driver = os.getenv(
+        "DATABASE_DRIVER",
+        "ODBC Driver 17 for SQL Server"
+    )

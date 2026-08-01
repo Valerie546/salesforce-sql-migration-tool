@@ -1,43 +1,41 @@
 """
-Internal Salesforce OAuth Application Configuration.
+OAuth Configuration.
 
-This belongs to SalesforceSQLTool.
-Users never edit this file.
+Application-level Salesforce OAuth settings.
 """
 
 
-class OAuthApplication:
+class OAuthConfig:
 
 
-    def __init__(self):
-
-        self.client_id = (
-            self._load_client_id()
-        )
-
-        self.client_secret = (
-            self._load_client_secret()
-        )
+    CLIENT_NAME = (
+        "Salesforce SQL Migration Tool"
+    )
 
 
-
-    def _load_client_id(self):
-
-        """
-        Internal OAuth client identifier.
-
-        In production this is packaged
-        with the application.
-        """
-
-        return (
-            "SALESFORCESQLTOOL_CLIENT_ID"
-        )
+    AUTHORIZATION_URL = (
+        "https://login.salesforce.com"
+        "/services/oauth2/authorize"
+    )
 
 
+    TOKEN_URL = (
+        "https://login.salesforce.com"
+        "/services/oauth2/token"
+    )
 
-    def _load_client_secret(self):
 
-        return (
-            "SALESFORCESQLTOOL_CLIENT_SECRET"
-        )
+    SCOPES = [
+
+        "api",
+
+        "refresh_token",
+
+        "offline_access"
+
+    ]
+
+
+    CALLBACK_HOST = "localhost"
+
+    CALLBACK_PORT = 0

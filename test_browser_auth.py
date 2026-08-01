@@ -1,58 +1,40 @@
-"""
-Test Salesforce browser authentication.
-"""
-
-
-from src.salesforce.browser_auth import SalesforceBrowserAuth
+from src.salesforce.browser_auth import BrowserAuth
+from src.salesforce.callback_server import CallbackServer
 
 
 
 def main():
 
-    print()
-
     print(
-        "Salesforce Browser Authentication"
-    )
-
-    print(
-        "--------------------------------"
+        """
+Salesforce Browser Authentication
+--------------------------------
+"""
     )
 
 
-    auth = SalesforceBrowserAuth()
+    callback = CallbackServer()
 
 
-    session = auth.login()
+    auth = BrowserAuth()
 
 
-    print()
-
-    print(
-        "Connected Successfully"
-    )
-
-    print(
-        "---------------------"
+    session = auth.login(
+        callback
     )
 
 
     print(
-        "Instance URL:",
-        session.instance_url
+        "\nAuthentication Successful"
     )
 
 
     print(
-        "User ID:",
-        session.user_id
+        session.to_dict()
     )
 
 
-    print(
-        "Organization:",
-        session.organization_id
-    )
+    callback.stop()
 
 
 

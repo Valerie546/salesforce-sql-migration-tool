@@ -40,7 +40,7 @@ class Config:
 
     app_name = os.getenv(
         "APP_NAME",
-        "Salesforce SQL Migration Tool"
+        "SQL Migration Tool"
     )
 
 
@@ -126,31 +126,11 @@ class Config:
     )
 
 
-    database_server = os.getenv(
-        "DATABASE_SERVER",
-        ""
-    )
+    database_server = os.getenv("DB_SERVER", "localhost")
 
 
-    database_name = os.getenv(
-        "DATABASE_NAME",
-        ""
-    )
+    database_name = os.getenv("DB_NAME", "")
 
 
-    database_username = os.getenv(
-        "DATABASE_USERNAME",
-        ""
-    )
-
-
-    database_password = os.getenv(
-        "DATABASE_PASSWORD",
-        ""
-    )
-
-
-    database_driver = os.getenv(
-        "DATABASE_DRIVER",
-        "ODBC Driver 17 for SQL Server"
-    )
+    database_driver = os.getenv("DB_DRIVER", "ODBC Driver 18 for SQL Server")
+    database_trusted_connection = os.getenv("DB_TRUSTED_CONNECTION", "yes")

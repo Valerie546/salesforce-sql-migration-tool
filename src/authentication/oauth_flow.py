@@ -1,137 +1,64 @@
-"""
-Salesforce SQL Migration Tool
-
-Module:
-    oauth_flow.py
-
-Purpose:
-    Coordinates the Salesforce OAuth authentication lifecycle.
-
-Responsibilities:
-    - Start browser authentication
-    - Receive Salesforce authorization code
-    - Exchange authorization code for tokens
-    - Return authenticated session data
-
-Does NOT:
-    - Store tokens permanently
-    - Call Salesforce APIs
-    - Manage user interface
-"""
-
+"""Salesforce OAuth authorization flow using the system browser."""
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 
 from src.authentication.auth_config import AuthConfig
 from src.authentication.browser_auth import BrowserAuthenticator
 from src.authentication.oauth_client import OAuthClient
-
+from src.authentication.pkce import PKCE
+from src.authentication.token_manager import TokenManager
+from src.authentication.oauth_callback import OAuthCallback
 
 
 class OAuthFlow:
-    """
-    Salesforce OAuth 2.0 Authorization Code Flow.
+    """Start an OAuth authorization-code flow outside the Qt application."""
 
-    This class acts as the coordinator between:
-
-        BrowserAuthenticator
-                |
-                |
-        OAuthClient
-                |
-                |
-        Salesforce OAuth Server
-
-    """
-
-
-    def __init__(
-        self,
-        config: AuthConfig
-    ) -> None:
-        """
-        Initialize OAuth flow.
-
-        Args:
-            config:
-                Salesforce authentication configuration.
-        """
-
-
+    def __init__(self, config: AuthConfig):
         self.config = config
+        self.oauth_client = OAuthClient(config)
+        self.browser_authenticator = BrowserAuthenticator(config)
+        self.token_manager = TokenManager()
 
+    def authenticate(self) -> dict[str, str | bool]:
+        """Open Salesforce authorization in the user's real system browser."""
 
-        self.browser_authenticator = (
-            BrowserAuthenticator(
-                config
+        self.config.validate()
+        pkce = PKCE.generate_pkce_pair()
+        state = PKCE.generate_state()
+        authorization_url = self.oauth_client.build_authorization_url(
+            redirect_uri=self.config.callback_url,
+            code_challenge=pkce["challenge"],
+            state=state,
+        )
+        self._pending_path().parent.mkdir(parents=True, exist_ok=True)
+        self._pending_path().write_text(json.dumps({"state": state, "code_verifier": pkce["verifier"]}), encoding="utf-8")
+        opened = self.browser_authenticator.authenticate(authorization_url)
+        if not opened:
+            raise RuntimeError(
+                "Windows could not open the default browser for Salesforce sign-in."
             )
-        )
 
+        # The protocol callback starts a new process. Token exchange remains a
+        # separate lifecycle step until callback state is persisted securely.
+        return {"waiting": True, "state": state, "code_verifier": pkce["verifier"]}
 
-        self.oauth_client = (
-            OAuthClient(
-                config
-            )
-        )
+    def complete_callback(self, callback_url: str) -> dict:
+        """Validate the callback state, exchange its code, and persist tokens."""
+        callback = OAuthCallback().process(callback_url)
+        try:
+            pending = json.loads(self._pending_path().read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise RuntimeError("No pending Salesforce login was found. Start sign-in again.") from error
+        if callback["state"] != pending.get("state"):
+            raise RuntimeError("OAuth state validation failed. Start sign-in again.")
+        response = self.oauth_client.exchange_authorization_code(callback["code"], self.config.callback_url, pending["code_verifier"])
+        self.token_manager.store_tokens(response)
+        self._pending_path().unlink(missing_ok=True)
+        return self.token_manager.status()
 
-
-
-    def authenticate(self) -> dict:
-        """
-        Execute complete Salesforce authentication.
-
-        Process:
-
-        1. Launch Salesforce browser login
-        2. Receive authorization callback
-        3. Exchange authorization code
-           for access token
-
-        Returns:
-            Salesforce OAuth token response.
-
-        """
-
-
-        # --------------------------------------
-        # Step 1
-        # Browser authentication
-        # --------------------------------------
-
-        authorization_response = (
-            self.browser_authenticator
-            .authenticate()
-        )
-
-
-        # --------------------------------------
-        # Step 2
-        # Exchange code for tokens
-        # --------------------------------------
-
-        token_response = (
-            self.oauth_client
-            .exchange_authorization_code(
-
-                code=
-                    authorization_response[
-                        "authorization_code"
-                    ],
-
-
-                redirect_uri=
-                    authorization_response[
-                        "redirect_uri"
-                    ],
-
-
-                code_verifier=
-                    authorization_response[
-                        "code_verifier"
-                    ]
-            )
-        )
-
-
-        return token_response
+    @staticmethod
+    def _pending_path() -> Path:
+        return Path(__file__).resolve().parents[2] / "data" / "oauth_pending.json"

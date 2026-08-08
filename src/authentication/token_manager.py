@@ -1,228 +1,35 @@
-"""
-Salesforce SQL Migration Tool
-
-Module:
-    token_manager.py
-
-Purpose:
-    Manages Salesforce OAuth tokens.
-
-Responsibilities:
-    - Store authentication tokens
-    - Provide access token
-    - Provide refresh token
-    - Manage authenticated state
-    - Clear tokens during logout
-
-
-Security:
-    - Tokens are kept in memory
-    - No plain text storage
-    - No source control exposure
-
-"""
-
+"""Local Salesforce session token storage for the desktop application."""
 
 from __future__ import annotations
 
-
+import json
+from pathlib import Path
 
 
 class TokenManager:
-    """
-    Salesforce OAuth token manager.
-    """
-
-
-
     def __init__(self):
+        self.path = Path(__file__).resolve().parents[2] / "data" / "token.json"
+        self._tokens = self._load()
 
-        self._access_token = None
-
-        self._refresh_token = None
-
-        self._instance_url = None
-
-        self._issued_at = None
-
-        self._signature = None
-
-
-
-    # --------------------------------------------------
-    # Store Token Response
-    # --------------------------------------------------
-
-    def store_tokens(
-        self,
-        token_response: dict
-    ):
-        """
-        Store Salesforce OAuth response.
-
-        Expected Salesforce response:
-
-        {
-            access_token,
-            refresh_token,
-            instance_url,
-            issued_at,
-            signature
+    def store_tokens(self, response):
+        # Salesforce refresh responses commonly omit refresh_token and
+        # instance_url. Preserve the existing values when that happens.
+        self._tokens = {
+            key: response.get(key) or self._tokens.get(key)
+            for key in ("access_token", "refresh_token", "instance_url", "issued_at", "signature")
         }
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps(self._tokens), encoding="utf-8")
 
-        """
+    def get_access_token(self): return self._tokens.get("access_token")
+    def get_refresh_token(self): return self._tokens.get("refresh_token")
+    def get_instance_url(self): return self._tokens.get("instance_url")
+    def is_authenticated(self): return bool(self.get_access_token() and self.get_instance_url())
+    def clear(self):
+        self._tokens = {}
+        if self.path.exists(): self.path.unlink()
+    def status(self): return {"authenticated": self.is_authenticated(), "instance_url": self.get_instance_url(), "has_refresh_token": bool(self.get_refresh_token())}
 
-
-        self._access_token = (
-            token_response.get(
-                "access_token"
-            )
-        )
-
-
-        self._refresh_token = (
-            token_response.get(
-                "refresh_token"
-            )
-        )
-
-
-        self._instance_url = (
-            token_response.get(
-                "instance_url"
-            )
-        )
-
-
-        self._issued_at = (
-            token_response.get(
-                "issued_at"
-            )
-        )
-
-
-        self._signature = (
-            token_response.get(
-                "signature"
-            )
-        )
-
-
-
-    # --------------------------------------------------
-    # Access Token
-    # --------------------------------------------------
-
-    def get_access_token(
-        self
-    ):
-        """
-        Return current Salesforce access token.
-        """
-
-        return self._access_token
-
-
-
-    # --------------------------------------------------
-    # Refresh Token
-    # --------------------------------------------------
-
-    def get_refresh_token(
-        self
-    ):
-        """
-        Return Salesforce refresh token.
-        """
-
-        return self._refresh_token
-
-
-
-    # --------------------------------------------------
-    # Instance URL
-    # --------------------------------------------------
-
-    def get_instance_url(
-        self
-    ):
-        """
-        Return Salesforce instance URL.
-        """
-
-        return self._instance_url
-
-
-
-    # --------------------------------------------------
-    # Authentication Status
-    # --------------------------------------------------
-
-    def is_authenticated(
-        self
-    ):
-        """
-        Check whether application
-        has an active Salesforce session.
-        """
-
-        return (
-            self._access_token
-            is not None
-        )
-
-
-
-    # --------------------------------------------------
-    # Clear Session
-    # --------------------------------------------------
-
-    def clear(
-        self
-    ):
-        """
-        Remove authentication data.
-        """
-
-
-        self._access_token = None
-
-        self._refresh_token = None
-
-        self._instance_url = None
-
-        self._issued_at = None
-
-        self._signature = None
-
-
-
-    # --------------------------------------------------
-    # Debug Information
-    # --------------------------------------------------
-
-    def status(
-        self
-    ):
-        """
-        Safe session information.
-
-        Does not expose tokens.
-        """
-
-
-        return {
-
-
-            "authenticated":
-                self.is_authenticated(),
-
-
-            "instance_url":
-                self._instance_url,
-
-
-            "has_refresh_token":
-                self._refresh_token is not None
-
-        }
+    def _load(self):
+        try: return json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError): return {}

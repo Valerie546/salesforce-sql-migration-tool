@@ -3,41 +3,32 @@ Salesforce SQL Migration Tool
 
 Module:
     auth_service.py
-
-Purpose:
-    Application authentication service.
-
-Responsibilities:
-    - Start authentication flow
-    - Manage application session
-    - Logout
-
-Does NOT:
-    - Generate PKCE
-    - Build OAuth URLs
-    - Exchange authorization codes
 """
 
 
 from __future__ import annotations
 
 
-from src.authentication.auth_config import AuthConfig
+from src.authentication.auth_config import (
+    AuthConfig
+)
+
 
 from src.authentication.oauth_flow import (
     OAuthFlow
 )
 
-from src.authentication.session_manager import (
-    SessionManager
+from src.authentication.oauth_callback import (
+    OAuthCallback
 )
 
 
 
-class AuthenticationService:
+class AuthService:
     """
-    Application authentication coordinator.
+    Authentication service layer.
     """
+
 
 
     def __init__(self):
@@ -45,73 +36,36 @@ class AuthenticationService:
         self.config = AuthConfig()
 
 
-        self.oauth_flow = (
-            OAuthFlow(
-                self.config
-            )
-        )
-
-
-        self.session_manager = (
-            SessionManager()
-        )
-
-
 
     def login(self):
-        """
-        Execute Salesforce authentication.
-
-        Flow:
-
-        AuthenticationService
-                |
-                ↓
-            OAuthFlow
-                |
-                ↓
-            Token Response
-                |
-                ↓
-          Session Manager
-        """
 
 
-        token_response = (
-            self.oauth_flow
-            .authenticate()
-        )
-
-
-        self.session_manager.create_session(
-            token_response
+        flow = OAuthFlow(
+            self.config
         )
 
 
         return (
-            self.session_manager
-            .get_session_info()
+            flow.authenticate()
         )
 
 
+    def inspect_callback(
+        self,
+        callback_url: str
+    ) -> dict[str, str | None]:
+        """Validate a startup callback without exchanging its code.
 
-    def logout(self):
-        """
-        Logout current Salesforce session.
-        """
-
-
-        self.session_manager.logout()
-
-
-
-    def is_authenticated(self):
-        """
-        Check current session.
+        Token exchange remains intentionally disabled until the custom protocol
+        launch has been verified end-to-end.
         """
 
+        return OAuthCallback().process(callback_url)
 
-        return (
-            self.session_manager
-            .is_authenticated()
-        )
+    def complete_callback(
+        self,
+        callback_url: str
+    ) -> dict:
+        """Exchange a validated Windows callback for a persistent session."""
+
+        return OAuthFlow(self.config).complete_callback(callback_url)

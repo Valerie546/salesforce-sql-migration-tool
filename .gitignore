@@ -15,61 +15,50 @@ ENV/
 
 
 #########################################################
-# Environment Configuration
+# Environment Configuration / Secrets
 #########################################################
-
-# Never commit real environment files
 
 .env
-
 .env.local
-
 .env.*.local
 
+# Allow safe example configuration
+!.env.example
 
 
 #########################################################
-# Python Cache Files
+# Python Cache
 #########################################################
 
 __pycache__/
-
 *.py[cod]
-
 *$py.class
-
+*.pyo
 
 
 #########################################################
-# Python Build Files
+# Python Build
 #########################################################
 
 build/
-
 dist/
-
 *.egg-info/
-
 .eggs/
-
 pip-wheel-metadata/
 
 
-
 #########################################################
-# Testing and Coverage
+# Testing / Coverage
 #########################################################
 
 .pytest_cache/
-
+.mypy_cache/
+.ruff_cache/
 .coverage
-
+.coverage.*
 htmlcov/
-
 .tox/
-
 .nox/
-
 
 
 #########################################################
@@ -77,199 +66,164 @@ htmlcov/
 #########################################################
 
 logs/
-
 *.log
 
+# OAuth/debug logs
+oauth_protocol_debug.log
+startup_debug.log
+protocol_debug.log
+oauth_debug.log
 
 
 #########################################################
-# Runtime Files
+# Runtime / Temporary Files
 #########################################################
 
 tmp/
-
 temp/
-
 *.tmp
-
 *.bak
-
+*.old
+*.backup
+*~
 
 
 #########################################################
-# Database Files
+# Local Database Files
 #########################################################
-
-# Local databases
 
 *.db
-
 *.sqlite
-
 *.sqlite3
 
 
-
 #########################################################
-# Salesforce Authentication Files
+# Salesforce Authentication / Runtime Secrets
 #########################################################
 
-# OAuth tokens
-
+token.json
+tokens.json
 *.token
-
 *.tokens
 
-
-# Cached Salesforce sessions
-
-*.cache
-
-
-# Local authentication state
-
 .auth/
-
 .salesforce/
 
+# Local session/cache data
+*.cache
+
+# Local OAuth state
+oauth_state.json
+oauth_callback.json
 
 
 #########################################################
-# Migration Runtime Data
+# Migration Runtime Output
 #########################################################
-
-# Extracted data
 
 exports/
-
 imports/
-
 migration_output/
-
 migration_results/
 
-
-# Large data files
-
-*.csv
-
-*.xlsx
-
-*.json
-
+# Local migration logs/results
+migration_log.csv
+migration_results.csv
 
 
 #########################################################
-# Configuration Secrets
+# Local Secret / Credential Files
 #########################################################
 
 secrets/
-
 credentials/
 
 *.pem
-
 *.key
-
 *.crt
-
+*.p12
+*.pfx
 
 
 #########################################################
 # IDE Configuration
 #########################################################
 
-# Visual Studio Code
-
 .vscode/
-
-
-# JetBrains
-
 .idea/
 
-
 # Eclipse
-
 .project
-
 .classpath
-
 
 
 #########################################################
 # Operating System Files
 #########################################################
 
-# Windows
-
 Thumbs.db
-
 Desktop.ini
-
-
-# macOS
-
 .DS_Store
 
 
-
 #########################################################
-# Jupyter Notebook Runtime
+# Jupyter
 #########################################################
 
 .ipynb_checkpoints/
 
 
-
 #########################################################
-# Documentation Build Files
+# Documentation Build
 #########################################################
 
 docs/_build/
-
 site/
 
 
-
 #########################################################
-# Node / Frontend (Future UI Support)
+# Node / Frontend
 #########################################################
 
 node_modules/
-
 npm-debug.log*
-
 yarn-debug.log*
-
 yarn-error.log*
 
 
-
 #########################################################
-# Docker Runtime Files
+# Docker Local Overrides
 #########################################################
 
 docker-compose.override.yml
 
 
-
 #########################################################
-# Local Development Files
+# Local Development
 #########################################################
 
 *.local
-
 *.development
 
 
+#########################################################
+# Local Test Artifacts
+#########################################################
+
+test_output/
+test_results/
+debug_output/
+
 
 #########################################################
-# Backup Files
+# Windows OAuth Protocol Debugging
 #########################################################
 
-*.old
+protocol_debug.py
+oauth_protocol_debug.py
+#########################################################
+# Runtime Authentication Data
+#########################################################
 
-*.backup
-
-*~
+data/*
+!data/.gitkeep

@@ -42,50 +42,22 @@ class DatabaseConnection:
             SQLAlchemy connection string.
         """
 
-        if not self.config.sql_driver:
-            raise ValueError(
-                "DB_DRIVER is missing from the .env file."
-            )
-
-        if not self.config.sql_server:
-            raise ValueError(
-                "DB_SERVER is missing from the .env file."
-            )
-
         if not self.config.database_name:
             raise ValueError(
                 "DB_NAME is missing from the .env file."
             )
 
         driver = quote_plus(
-            self.config.sql_driver
-        )
-
-        trusted_connection = (
-            self.config.authentication
-            or "yes"
-        )
-
-        encrypt = (
-            "yes"
-            if self.config.encrypt_connection
-            else "no"
-        )
-
-        trust_certificate = (
-            "yes"
-            if self.config.trust_server_certificate
-            else "no"
+            self.config.database_driver
         )
 
         connection_string = (
             f"mssql+pyodbc://@"
-            f"{self.config.sql_server}/"
+            f"{self.config.database_server}/"
             f"{self.config.database_name}"
             f"?driver={driver}"
-            f"&trusted_connection={trusted_connection}"
-            f"&Encrypt={encrypt}"
-            f"&TrustServerCertificate={trust_certificate}"
+            f"&trusted_connection={self.config.database_trusted_connection}"
+            "&TrustServerCertificate=yes"
         )
 
         return connection_string
@@ -106,16 +78,6 @@ class DatabaseConnection:
             connection_string = (
                 self._build_connection_string()
             )
-
-            print()
-
-            print("Connection String")
-
-            print("-----------------")
-
-            print(connection_string)
-
-            print()
 
             self.engine = create_engine(
                 connection_string,

@@ -1,87 +1,28 @@
-"""
-Application controller for Salesforce SQL Migration Tool.
+"""Application facade for the desktop workbench."""
 
-Responsibilities:
-    - Coordinate application services
-    - Initialize authentication
-    - Register OAuth protocol handler
-
-Does NOT:
-    - Handle OAuth logic directly
-    - Exchange tokens
-    - Call Salesforce APIs
-"""
-
-from src.app.services import ApplicationService
-
-from src.authentication.auth_service import (
-    AuthenticationService
-)
-
-from src.authentication.protocol_handler import (
-    ProtocolHandler
-)
+from src.authentication.auth_service import AuthService
+from src.workbench.sql_server_service import SQLServerService
+from src.workbench.salesforce_service import SalesforceService
+from src.workbench.migration_service import MigrationService
 
 
 class ApplicationController:
-    """
-    Main application controller.
-    """
-
-
     def __init__(self):
+        self.authentication_service = AuthService()
+        self.sql_server = SQLServerService()
+        self.salesforce = SalesforceService()
+        self.migration = MigrationService(self.sql_server, self.salesforce)
 
-        self.service = ApplicationService()
-
-        self.authentication = (
-            AuthenticationService()
-        )
-
-
-        self.register_protocol()
-
-
-
-    def register_protocol(self):
-        """
-        Register Windows OAuth callback protocol.
-        """
-
-        ProtocolHandler.register()
-
-
-
-    def login_salesforce(self):
-        """
-        Start Salesforce authentication flow.
-        """
-
-        return (
-            self.authentication
-            .login()
-        )
-
-
-
-    def handle_navigation_selection(
-        self,
-        item_name
-    ):
-        """
-        Handle navigation selection.
-        """
-
-        message = (
-            self.service
-            .test_service()
-        )
-
-
-        print(
-            f"Selected: {item_name}"
-        )
-
-
-        print(
-            message
-        )
+    def login_to_salesforce(self): return self.authentication_service.login()
+    def reload_salesforce_session(self):
+        """Reload tokens written by the OAuth callback process."""
+        self.salesforce = SalesforceService()
+        self.migration = MigrationService(self.sql_server, self.salesforce)
+        return self.salesforce.connected()
+    def handle_oauth_callback(self, url):
+        status = self.authentication_service.complete_callback(url)
+        # The callback is handled by a new Windows-launched process. Recreate
+        # the API facade so it reads the session just persisted to disk.
+        self.reload_salesforce_session()
+        return status
+    def connect_sql_server(self, database): return self.sql_server.connect(database)

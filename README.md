@@ -54,6 +54,22 @@ python cli.py import Account --table LegacyCustomers --operation upsert \
 python cli.py run examples/accounts_import.json --report report.json
 ```
 
+### Lookups (relationships) on import
+
+A SQL column can hold a key for another record (for example a legacy customer code).
+Map it to the lookup field with `SQLCOL=LookupField:Object.KeyField`:
+
+```
+python cli.py import Contact --table People --map LastName=LastName \
+    --map CustCode=AccountId:Account.Legacy_Id__c --dry-run
+```
+
+Keys are resolved to Ids with batched queries before anything is written. A blank key
+leaves the lookup empty; a key that matches no record, or more than one, fails only that
+row. Matching is case-insensitive and trims spaces. In a plan file use `lookup_object` and
+`lookup_field` on the mapping. Load parent objects before children; the tool does not
+order objects for you.
+
 Always run an import with `--dry-run` first, and try it in a sandbox before production.
 
 ## Layout
@@ -77,6 +93,5 @@ APIs and SQLite, so it proves the logic, not live behaviour.
 
 Not yet verified against real systems: a live Salesforce org, and SQL Server via
 SQLAlchemy/pyodbc (those packages were unavailable where this was built). Known gaps:
-no relationship/lookup resolution on import (map the target Id or use external-ID
-relationships yourself), no automatic dependency ordering across objects, the token cache is
+no automatic dependency ordering across objects, the token cache is
 plain text, and the PySide6 SOQL console is not built.

@@ -33,6 +33,8 @@ ACCOUNT_DESCRIBE = {
          "createable": True, "updateable": True, "defaultedOnCreate": True},
         {"name": "Legacy_Id__c", "type": "string", "length": 50, "nillable": True,
          "createable": True, "updateable": True, "externalId": True, "custom": True},
+        {"name": "ParentId", "type": "reference", "referenceTo": ["Account"], "nillable": True,
+         "createable": True, "updateable": True},
         {"name": "CreatedDate", "type": "datetime", "nillable": False,
          "createable": False, "updateable": False},
     ],
@@ -90,8 +92,12 @@ class FakeOrg:
         rows = list(self.accounts)
         if m.group(3):
             wm = re.match(r"\(?(\w+)\s*=\s*'(.*)'\)?$", m.group(3))
+            im = re.match(r"\(?(\w+) IN \((.*)\)\)?$", m.group(3))
             if wm:
                 rows = [r for r in rows if r.get(wm.group(1)) == wm.group(2)]
+            elif im:
+                wanted = {v.strip().strip("'").lower() for v in im.group(2).split(",")}
+                rows = [r for r in rows if str(r.get(im.group(1))).lower() in wanted]
         if m.group(4):
             rows = rows[:int(m.group(4))]
         chunk = rows[offset:offset + self.PAGE]

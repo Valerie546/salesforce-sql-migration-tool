@@ -9,6 +9,8 @@ Command line interface.
   python cli.py export Account --table Accounts [--fields Id,Name] [--where "..."] [--sqlite db.sqlite]
   python cli.py import Account --table Incoming --operation upsert --external-id Legacy_Id__c \
         --map Name=Name --map Legacy=Legacy_Id__c [--dry-run] [--bulk]
+  python cli.py import Contact --table People --map Name=LastName --map CustCode=AccountId:Account.Legacy_Id__c
+        (a lookup: the SQL value is matched to Account.Legacy_Id__c and replaced with that Account's Id)
   python cli.py run plan.json [--dry-run]
 
 SQL target: SQL Server from .env by default, or --sqlite FILE for a local SQLite file.
@@ -136,7 +138,14 @@ def _parse_maps(items):
     out = []
     for item in items or []:
         src, _, dst = item.partition("=")
-        out.append(FieldMapping(src.strip(), (dst or src).strip()))
+        dst, _, lookup = (dst or src).partition(":")
+        mapping = FieldMapping(src.strip(), dst.strip())
+        if lookup:
+            obj, _, field = lookup.partition(".")
+            if not obj or not field:
+                sys.exit(f"Bad lookup in --map {item!r}: use SQLCOL=LookupField:Object.KeyField")
+            mapping.lookup_object, mapping.lookup_field = obj.strip(), field.strip()
+        out.append(mapping)
     return out
 
 

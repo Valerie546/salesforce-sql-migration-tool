@@ -75,3 +75,19 @@ def test_mssql_url_from_config():
     from src.database.gateway import build_mssql_url
     url = build_mssql_url()
     assert url.startswith("mssql+pyodbc://@") and "driver=" in url
+
+
+def test_cli_lookup_mapping_syntax(tmp_path, org):
+    db = str(tmp_path / "t.db")
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE Incoming (N TEXT, P TEXT)")
+    con.execute("INSERT INTO Incoming VALUES ('Kid', 'L2')")
+    con.commit()
+    assert run("import", "Account", "--table", "Incoming", "--map", "N=Name",
+               "--map", "P=ParentId:Account.Legacy_Id__c", "--sqlite", db) == 0
+    kid = next(a for a in org.accounts if a["Name"] == "Kid")
+    assert kid["ParentId"] == next(a["Id"] for a in org.accounts if a["Legacy_Id__c"] == "L2")
+
+
+def test_cli_bad_lookup_syntax():
+    assert "Bad lookup" in str(run("import", "Account", "--table", "T", "--map", "P=ParentId:Account"))

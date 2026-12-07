@@ -176,3 +176,66 @@ def test_plan_from_dict_roundtrip():
                                     "mappings": [{"source": "Id", "target": "Id", "transform": "trim"}]})
     assert plan.mappings[0].transform == "trim"
     assert MigrationPlan.from_dict(plan.to_dict()).to_dict() == plan.to_dict()
+
+
+def _lookup_plan(**kw):
+    return MigrationPlan(
+        "Account", "Incoming", direction="sql_to_sf", operation="insert",
+        mappings=[FieldMapping("N", "Name"),
+                  FieldMapping("Parent", "ParentId", lookup_object="Account",
+                               lookup_field="Legacy_Id__c")], **kw)
+
+
+def _seed_lookup(gw, rows):
+    gw.create_table("Incoming", [("N", "TEXT"), ("Parent", "TEXT")])
+    gw.insert_rows("Incoming", rows)
+
+
+def test_lookup_resolves_key_to_id(engine, gw, org):
+    acme = next(a for a in org.accounts if a["Legacy_Id__c"] == "L0")
+    _seed_lookup(gw, [{"N": "Child1", "Parent": "L0"}, {"N": "Orphan", "Parent": None},
+                      {"N": "Child2", "Parent": " l0 "}])
+    report = engine.run(_lookup_plan())
+    assert report.ok and report.inserted == 3
+    kids = {a["Name"]: a.get("ParentId") for a in org.accounts if a["Name"] in ("Child1", "Orphan", "Child2")}
+    assert kids == {"Child1": acme["Id"], "Orphan": None, "Child2": acme["Id"]}
+
+
+def test_lookup_unresolved_and_ambiguous_fail_only_that_row(engine, gw, org):
+    org.add_account(Name="Dup", Legacy_Id__c="DUP")
+    org.add_account(Name="Dup2", Legacy_Id__c="DUP")
+    _seed_lookup(gw, [{"N": "Good", "Parent": "L1"}, {"N": "Missing", "Parent": "NOPE"},
+                      {"N": "Amb", "Parent": "DUP"}])
+    report = engine.run(_lookup_plan())
+    assert report.written == 1 and report.failed == 2
+    messages = " | ".join(e.message for e in report.errors)
+    assert "no Account found" in messages and "2 Account records" in messages
+
+
+def test_lookup_dry_run_still_checks_keys(engine, gw, org):
+    _seed_lookup(gw, [{"N": "x", "Parent": "NOPE"}])
+    before = len(org.accounts)
+    report = engine.run(_lookup_plan(dry_run=True))
+    assert report.failed == 1 and len(org.accounts) == before
+
+
+def test_lookup_validation(engine, gw):
+    _seed_lookup(gw, [{"N": "x", "Parent": "L0"}])
+    bad = [
+        FieldMapping("Parent", "Name", lookup_object="Account", lookup_field="Legacy_Id__c"),   # not a lookup
+        FieldMapping("Parent", "ParentId", lookup_object="Contact", lookup_field="Email"),     # wrong target
+        FieldMapping("Parent", "ParentId", lookup_object="Account", lookup_field="Nope__c"),   # bad key field
+        FieldMapping("Parent", "ParentId", lookup_object="Account"),                           # incomplete
+    ]
+    for m in bad:
+        with pytest.raises(ValueError):
+            engine.run(MigrationPlan("Account", "Incoming", direction="sql_to_sf", operation="insert",
+                                     mappings=[FieldMapping("N", "Name"), m]))
+
+
+def test_lookup_batches_use_few_queries(engine, gw, org):
+    _seed_lookup(gw, [{"N": f"C{i}", "Parent": "L0"} for i in range(5)])
+    org.calls.clear()
+    engine.run(_lookup_plan(batch_size=10))
+    parent_queries = [c for c in org.calls if c[0] == "GET" and "/query" in c[1]]
+    assert len(parent_queries) == 1  # one IN query for the whole batch

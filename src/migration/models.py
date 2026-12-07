@@ -13,6 +13,10 @@ class FieldMapping:
     source: str
     target: str
     transform: Optional[str] = None  # trim | upper | lower | none_if_blank
+    # SQL -> Salesforce lookups: the SQL value is a key on another object
+    # (e.g. a legacy customer code); it is resolved to that record's Id.
+    lookup_object: Optional[str] = None   # e.g. "Account"
+    lookup_field: Optional[str] = None    # e.g. "Legacy_Id__c" (or "Name")
 
 
 @dataclass

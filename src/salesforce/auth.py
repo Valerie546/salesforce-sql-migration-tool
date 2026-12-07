@@ -231,12 +231,88 @@ Run Salesforce SQL Tool setup wizard.
 
             instance_url=data["instance_url"],
 
-            user_id=data.get("id")
+            user_id=data.get("id"),
+
+            refresh_token=data.get("refresh_token"),
+
+            identity_url=data.get("id")
 
         )
 
 
         return self.session
+
+
+
+    # =====================================================
+    # REFRESH ACCESS TOKEN
+    # =====================================================
+
+    def refresh_access_token(
+        self,
+        refresh_token=None,
+        session=None
+    ):
+
+        """
+        Get a new access token using the refresh token.
+
+        Used automatically by the REST client when Salesforce
+        answers 401 during a long migration.
+        """
+
+        session = session or self.session
+
+        refresh_token = (
+            refresh_token
+            or session.refresh_token
+        )
+
+        if not refresh_token:
+
+            raise RuntimeError(
+                "No refresh token available. "
+                "Log in to Salesforce again."
+            )
+
+
+        response = requests.post(
+
+            f"{self.login_url}/services/oauth2/token",
+
+            data={
+
+                "grant_type":
+                    "refresh_token",
+
+                "client_id":
+                    self.client_id,
+
+                "refresh_token":
+                    refresh_token
+
+            },
+
+            timeout=60
+
+        )
+
+
+        response.raise_for_status()
+
+        data = response.json()
+
+
+        session.update_access_token(
+
+            data["access_token"],
+
+            data.get("instance_url")
+
+        )
+
+
+        return session.access_token
 
 
 
@@ -264,3 +340,7 @@ Run Salesforce SQL Tool setup wizard.
 
 
         return url
+
+
+# login.py and other modules import this name.
+SalesforceAuth = SalesforceOAuth

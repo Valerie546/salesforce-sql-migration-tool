@@ -1,0 +1,13 @@
+{
+  "sobject": "Account",
+  "table": "Accounts",
+  "direction": "sf_to_sql",
+  "key_column": "Id",
+  "where": "IsDeleted = false",
+  "mappings": [
+    {"source": "Id", "target": "Id"},
+    {"source": "Name", "target": "Name", "transform": "trim"},
+    {"source": "Industry", "target": "Industry"},
+    {"source": "AnnualRevenue", "target": "AnnualRevenue"}
+  ]
+}

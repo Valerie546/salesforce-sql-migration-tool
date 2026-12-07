@@ -34,61 +34,12 @@ class DatabaseConnection:
 
     def _build_connection_string(self) -> str:
         """
-        Build the SQLAlchemy connection string.
-
-        Returns
-        -------
-        str
-            SQLAlchemy connection string.
+        Build the SQLAlchemy connection string from the .env settings.
         """
 
-        if not self.config.sql_driver:
-            raise ValueError(
-                "DB_DRIVER is missing from the .env file."
-            )
+        from src.database.gateway import build_mssql_url
 
-        if not self.config.sql_server:
-            raise ValueError(
-                "DB_SERVER is missing from the .env file."
-            )
-
-        if not self.config.database_name:
-            raise ValueError(
-                "DB_NAME is missing from the .env file."
-            )
-
-        driver = quote_plus(
-            self.config.sql_driver
-        )
-
-        trusted_connection = (
-            self.config.authentication
-            or "yes"
-        )
-
-        encrypt = (
-            "yes"
-            if self.config.encrypt_connection
-            else "no"
-        )
-
-        trust_certificate = (
-            "yes"
-            if self.config.trust_server_certificate
-            else "no"
-        )
-
-        connection_string = (
-            f"mssql+pyodbc://@"
-            f"{self.config.sql_server}/"
-            f"{self.config.database_name}"
-            f"?driver={driver}"
-            f"&trusted_connection={trusted_connection}"
-            f"&Encrypt={encrypt}"
-            f"&TrustServerCertificate={trust_certificate}"
-        )
-
-        return connection_string
+        return build_mssql_url()
 
 
     def connect(self) -> bool:
@@ -106,16 +57,6 @@ class DatabaseConnection:
             connection_string = (
                 self._build_connection_string()
             )
-
-            print()
-
-            print("Connection String")
-
-            print("-----------------")
-
-            print(connection_string)
-
-            print()
 
             self.engine = create_engine(
                 connection_string,

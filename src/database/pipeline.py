@@ -2,6 +2,9 @@
 ETL Pipeline Service.
 
 Coordinates extraction, mapping and transformation.
+
+Legacy: superseded by src.migration.MigrationEngine (used by cli.py).
+Kept for the desktop UI prototype.
 """
 
 

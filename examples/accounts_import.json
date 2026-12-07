@@ -1,0 +1,13 @@
+{
+  "sobject": "Account",
+  "table": "LegacyCustomers",
+  "direction": "sql_to_sf",
+  "operation": "upsert",
+  "external_id_field": "Legacy_Id__c",
+  "max_error_rate": 0.1,
+  "mappings": [
+    {"source": "CustomerCode", "target": "Legacy_Id__c"},
+    {"source": "CustomerName", "target": "Name", "transform": "trim"},
+    {"source": "Sector", "target": "Industry", "transform": "none_if_blank"}
+  ]
+}
